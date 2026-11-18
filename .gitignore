@@ -1,2 +1,19 @@
+# Data
 reference_copy_categorical_data.parquet
 reference_copy_untargeted_data.parquet
+
+# pixi environments (rebuild with `pixi install`; pixi.lock IS committed)
+.pixi/
+*.egg-info/
+build/
+dist/
+
+# Python / notebooks
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Editor / OS
+*.swp
+.DS_Store

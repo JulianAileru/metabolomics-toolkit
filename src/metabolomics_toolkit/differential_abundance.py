@@ -8,7 +8,7 @@ import plotly.express as px
 import patsy
 from scipy import stats
 from inmoose.limma.squeezeVar import squeezeVar
-from common_stats import calc_skew, calc_kurtosis
+from .common_stats import calc_skew, calc_kurtosis
 import warnings
 warnings.simplefilter("ignore", FutureWarning)
 

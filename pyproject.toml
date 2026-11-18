@@ -1,0 +1,76 @@
+[project]
+name = "metabolomics-toolkit"
+version = "0.1.0"
+description = "QC filtering, statistics, dimensionality reduction and differential abundance tools for untargeted metabolomics"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "scipy>=1.13",
+    "scikit-learn>=1.5",
+    "matplotlib>=3.8",
+    "seaborn>=0.13",
+    "plotly>=5.20",
+    "patsy>=0.5.6",
+    "inmoose>=0.7",
+]
+
+[project.optional-dependencies]
+# OPLSDA (R ropls) and run_pvca (R pvca/Biobase) call R through rpy2.
+# With pip you must provide R + those Bioconductor packages yourself;
+# the pixi environment below installs them automatically.
+r = ["rpy2>=3.5"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/metabolomics_toolkit"]
+
+# ---------------------------------------------------------------- pixi ---
+[tool.pixi.workspace]
+channels = ["conda-forge", "bioconda"]
+platforms = ["linux-64"]
+
+[tool.pixi.dependencies]
+python = "3.13.*"
+numpy = "*"
+pandas = "*"
+scipy = "*"
+scikit-learn = "*"
+matplotlib = "*"
+seaborn = "*"
+plotly = "*"
+patsy = "*"
+# R side, for OPLSDA / run_pvca
+rpy2 = "*"
+r-base = "*"
+bioconductor-ropls = "*"
+bioconductor-pvca = "*"
+bioconductor-biobase = "*"
+
+[tool.pixi.pypi-dependencies]
+metabolomics-toolkit = { path = ".", editable = true }
+inmoose = "*"
+
+[tool.pixi.feature.dev.dependencies]
+pytest = "*"
+
+[tool.pixi.feature.notebooks.dependencies]
+ipykernel = "*"
+jupyterlab = "*"
+pyarrow = "*"
+openpyxl = "*"
+
+[tool.pixi.environments]
+default = { features = ["dev"], solve-group = "default" }
+notebooks = { features = ["dev", "notebooks"], solve-group = "default" }
+
+[tool.pixi.tasks]
+test = "pytest -q tests"
+
+[tool.pixi.feature.notebooks.tasks]
+lab = "jupyter lab"
+kernel = "python -m ipykernel install --user --name metabolomics-toolkit --display-name 'metabolomics-toolkit (pixi)'"
