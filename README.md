@@ -38,8 +38,12 @@ git clone https://github.com/JulianAileru/metabolomics-toolkit.git
 cd metabolomics-toolkit
 pixi install                 # Python deps + R, ropls, pvca, Biobase + this package (editable)
 pixi install -e notebooks    # + jupyterlab, ipykernel, pyarrow, openpyxl
+pixi run setup-r             # once per environment: R data package needed by OPLSDA
 pixi run test                # tests (incl. R backend)
 ```
+
+Supported platforms: Linux (x86-64) and macOS (Apple Silicon). For the notebooks
+environment, run `pixi run -e notebooks setup-r` as well.
 
 Run code with `pixi run python my_script.py`, or open a shell with `pixi shell`.
 To use the environment from Jupyter: `pixi run -e notebooks kernel` registers a
@@ -56,6 +60,8 @@ metabolomics-toolkit = { path = "repos/metabolomics-toolkit", editable = true }
 For `OPLSDA` / `run_pvca` that project also needs `rpy2`, `r-base`,
 `bioconductor-ropls`, `bioconductor-pvca`, `bioconductor-biobase`
 (channels `conda-forge` + `bioconda`).
+`OPLSDA` also needs the R package `GenomeInfoDbData`, which pixi doesn't install by
+default; copy the `setup-r` task from this repo's `pyproject.toml`.
 
 ### pip
 

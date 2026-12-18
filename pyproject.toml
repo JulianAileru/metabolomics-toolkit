@@ -33,7 +33,7 @@ packages = ["src/metabolomics_toolkit"]
 # ---------------------------------------------------------------- pixi ---
 [tool.pixi.workspace]
 channels = ["conda-forge", "bioconda"]
-platforms = ["linux-64"]
+platforms = ["linux-64", "osx-arm64"]
 
 [tool.pixi.dependencies]
 python = "3.13.*"
@@ -72,6 +72,14 @@ notebooks = { features = ["dev", "notebooks"], solve-group = "default" }
 
 [tool.pixi.tasks]
 test = "pytest -q tests"
+
+# ropls needs GenomeInfoDbData, which Bioconda downloads in a post-link script
+# that pixi skips by default. Run that one script (no-op if already installed).
+[tool.pixi.tasks.setup-r]
+cmd = """
+Rscript -e 'quit(status = !requireNamespace("GenomeInfoDbData", quietly = TRUE))' ||
+PREFIX=$CONDA_PREFIX CONDA_PKGS_DIRS=$CONDA_PREFIX/pkgs bash $CONDA_PREFIX/bin/.bioconductor-genomeinfodbdata-post-link.sh
+"""
 
 [tool.pixi.feature.notebooks.tasks]
 lab = "jupyter lab"
