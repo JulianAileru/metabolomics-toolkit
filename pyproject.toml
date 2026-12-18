@@ -1,7 +1,7 @@
 [project]
 name = "metabolomics-toolkit"
-version = "0.1.0"
-description = "QC filtering, statistics, dimensionality reduction and differential abundance tools for untargeted metabolomics"
+version = "0.2.0"
+description = "QC, normalization, multivariate analysis, differential abundance and regression tools for untargeted metabolomics"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -13,6 +13,7 @@ dependencies = [
     "seaborn>=0.13",
     "plotly>=5.20",
     "patsy>=0.5.6",
+    "statsmodels>=0.14",
     "inmoose>=0.7",
 ]
 
@@ -21,10 +22,16 @@ dependencies = [
 # With pip you must provide R + those Bioconductor packages yourself;
 # the pixi environment below installs them automatically.
 r = ["rpy2>=3.5"]
+# UntargetedStudy's MS/MS features (MSP spectra) use the MspFile parser from
+# spectral-annotation, pinned to a commit.
+msp = ["spectral-annotation @ git+https://github.com/JulianAileru/spectral-annotation@b399f11023acd41bad299635d00e72c898e9d24a"]
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true   # for the git-pinned `msp` extra
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/metabolomics_toolkit"]
@@ -32,7 +39,7 @@ packages = ["src/metabolomics_toolkit"]
 # ---------------------------------------------------------------- pixi ---
 [tool.pixi.workspace]
 channels = ["conda-forge", "bioconda"]
-platforms = ["linux-64"]
+platforms = ["linux-64", "osx-arm64"]
 
 [tool.pixi.dependencies]
 python = "3.13.*"
@@ -44,6 +51,7 @@ matplotlib = "*"
 seaborn = "*"
 plotly = "*"
 patsy = "*"
+statsmodels = "*"
 # R side, for OPLSDA / run_pvca
 rpy2 = "*"
 r-base = "*"
@@ -54,6 +62,7 @@ bioconductor-biobase = "*"
 [tool.pixi.pypi-dependencies]
 metabolomics-toolkit = { path = ".", editable = true }
 inmoose = "*"
+spectral-annotation = { git = "https://github.com/JulianAileru/spectral-annotation.git", rev = "b399f11023acd41bad299635d00e72c898e9d24a" }
 
 [tool.pixi.feature.dev.dependencies]
 pytest = "*"
@@ -70,6 +79,14 @@ notebooks = { features = ["dev", "notebooks"], solve-group = "default" }
 
 [tool.pixi.tasks]
 test = "pytest -q tests"
+
+# ropls needs GenomeInfoDbData, which Bioconda downloads in a post-link script
+# that pixi skips by default. Run that one script (no-op if already installed).
+[tool.pixi.tasks.setup-r]
+cmd = """
+Rscript -e 'quit(status = !requireNamespace("GenomeInfoDbData", quietly = TRUE))' ||
+PREFIX=$CONDA_PREFIX CONDA_PKGS_DIRS=$CONDA_PREFIX/pkgs bash $CONDA_PREFIX/bin/.bioconductor-genomeinfodbdata-post-link.sh
+"""
 
 [tool.pixi.feature.notebooks.tasks]
 lab = "jupyter lab"

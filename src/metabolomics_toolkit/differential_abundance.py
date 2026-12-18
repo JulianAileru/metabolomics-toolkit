@@ -8,9 +8,23 @@ import plotly.express as px
 import patsy
 from scipy import stats
 from inmoose.limma.squeezeVar import squeezeVar
-from .common_stats import calc_skew, calc_kurtosis
+from .qc import calc_skew, calc_kurtosis
 import warnings
 warnings.simplefilter("ignore", FutureWarning)
+
+
+def display_names(features, labels=None):
+    """
+    Text to show for each feature in a plot: its label from `labels` (a dict
+    or Series mapping feature -> name), or the feature ID when it has none.
+    If two of the given features share a label, the ID is added to both.
+    """
+    features = list(features)
+    labels = pd.Series(labels if labels is not None else {}, dtype=object)
+    names = [labels.get(f) if pd.notna(labels.get(f)) else None for f in features]
+    counts = pd.Series([n for n in names if n is not None]).value_counts()
+    return [str(f) if n is None else (f"{n} ({f})" if counts[n] > 1 else str(n))
+            for f, n in zip(features, names)]
 
 
 class DifferentialAbundance:
@@ -742,7 +756,7 @@ class DifferentialAbundance:
 
     @staticmethod
     def volcano_plot(results, fc_thresh=1.0, p_thresh=0.05, use_adjusted=True, top_n=10,
-                      title=None, output_file=None, backend='seaborn'):
+                      title=None, output_file=None, backend='seaborn', labels=None):
         """
         Standard differential abundance volcano plot: -log10(p-value) vs the
         effect size column in `results`, either 'log2FC' or, if `fit` was
@@ -764,6 +778,9 @@ class DifferentialAbundance:
         top_n : int
             Number of top hits (by p_value) to label on a static (seaborn) plot.
         backend : 'seaborn' or 'plotly'
+        labels : dict or Series, optional
+            Feature -> display name (e.g. compound names). Features without
+            one are shown by their ID.
         """
         df = results.copy()
         fc_col = 'log2FC' if 'log2FC' in df.columns else 'FC'
@@ -787,7 +804,7 @@ class DifferentialAbundance:
         plot_title = title or 'Differential Abundance'
 
         if backend == 'plotly':
-            df['feature'] = df.index
+            df['feature'] = display_names(df.index, labels)
             fig = px.scatter(
                 df, x=fc_col, y='neg_log10_p', color='direction',
                 color_discrete_map=colors, hover_data=['feature'], title=plot_title,
@@ -812,8 +829,8 @@ class DifferentialAbundance:
             plt.title(plot_title)
             plt.legend()
             top_hits = df.sort_values('p_value').head(top_n)
-            for idx, row in top_hits.iterrows():
-                plt.annotate(str(idx), (row[fc_col], row['neg_log10_p']), fontsize=7)
+            for name, (idx, row) in zip(display_names(top_hits.index, labels), top_hits.iterrows()):
+                plt.annotate(name, (row[fc_col], row['neg_log10_p']), fontsize=7)
             plt.tight_layout()
             if output_file:
                 plt.savefig(output_file, bbox_inches='tight')
