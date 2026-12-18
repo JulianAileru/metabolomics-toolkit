@@ -1,8 +1,9 @@
 # metabolomics-toolkit
 
 Utilities for untargeted metabolomics data: QC-based feature filtering
-(Broadhurst et al. criteria), descriptive QC statistics, dimensionality
-reduction (PCA, OPLS-DA, PVCA) and differential abundance testing.
+(Broadhurst et al. criteria), descriptive QC statistics, batch-effect assessment
+(PVCA), normalization, multivariate analysis (PCA, OPLS-DA), and differential
+abundance testing.
 
 ---
 
@@ -13,13 +14,13 @@ metabolomics-toolkit/
 ├── src/
 │   └── metabolomics_toolkit/
 │       ├── __init__.py                  # Public API
-│       ├── broadhurst.py                # CV, D_ratio, detection_rate QC filters
-│       ├── common_stats.py              # skew / kurtosis / outliers / generate_stats
-│       ├── dimensionality_reduction.py  # pca_plot, OPLSDA (R ropls), run_pvca (R pvca)
-│       ├── differential_abundance.py    # DifferentialAbundance class
-│       └── functions.py                 # Legacy monolith (TIC + older copies of the above)
+│       ├── qc.py                        # CV, D_ratio, detection_rate, generate_stats, run_pvca (R pvca)
+│       ├── normalization.py             # TIC
+│       ├── multivariate.py              # pca_plot, OPLSDA (R ropls)
+│       └── differential_abundance.py    # DifferentialAbundance class
 ├── tests/
-│   └── test_imports.py
+│   ├── test_imports.py
+│   └── test_qc_and_pvca.py
 ├── pyproject.toml                       # Package metadata + pixi workspace
 └── pixi.lock                            # Pinned, reproducible environment
 ```
@@ -35,7 +36,7 @@ git clone https://github.com/JulianAileru/metabolomics-toolkit.git
 cd metabolomics-toolkit
 pixi install                 # Python deps + R, ropls, pvca, Biobase + this package (editable)
 pixi install -e notebooks    # + jupyterlab, ipykernel, pyarrow, openpyxl
-pixi run test                # smoke tests (incl. R backend)
+pixi run test                # tests (incl. R backend)
 ```
 
 Run code with `pixi run python my_script.py`, or open a shell with `pixi shell`.
@@ -69,9 +70,20 @@ pip install -e ".[r]"   # + rpy2 (you must provide R with ropls, pvca, Biobase)
 from metabolomics_toolkit import CV, D_ratio, generate_stats, pca_plot, OPLSDA, DifferentialAbundance
 
 # or import a module
-from metabolomics_toolkit import broadhurst
-from metabolomics_toolkit.dimensionality_reduction import run_pvca
+from metabolomics_toolkit import qc
+from metabolomics_toolkit.qc import run_pvca
 ```
 
-Replaces the old pattern of `sys.path.append(".../metabolomics-toolkit")`
-followed by `from broadhurst import *`.
+### Upgrading from 0.1.0
+
+Imports from the top level (`from metabolomics_toolkit import CV`) are unchanged.
+The old modules were removed:
+
+| 0.1.0 | 0.2.0 |
+|---|---|
+| `broadhurst`, `common_stats` | `qc` |
+| `dimensionality_reduction` | `multivariate` (`run_pvca` is now in `qc`) |
+| `functions` | `normalization` (`TIC`), `qc` (everything else) |
+
+**Rerun any PVCA results from 0.1.0.** `run_pvca` passed the matrix to R in the
+wrong order, mixing values across samples and features.
