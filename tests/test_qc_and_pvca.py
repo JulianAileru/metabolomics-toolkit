@@ -13,6 +13,7 @@ LAYOUT = {
     "normalization": ["TIC"],
     "multivariate": ["pca_plot", "OPLSDA"],
     "differential_abundance": ["DifferentialAbundance"],
+    "regression": ["MetaboliteRegression"],
 }
 
 

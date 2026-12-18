@@ -1,5 +1,5 @@
-"""metabolomics-toolkit: QC, normalization, multivariate analysis and differential
-abundance utilities for untargeted metabolomics data."""
+"""metabolomics-toolkit: QC, normalization, multivariate analysis, differential
+abundance and regression utilities for untargeted metabolomics data."""
 
 from metabolomics_toolkit.differential_abundance import DifferentialAbundance
 from metabolomics_toolkit.multivariate import OPLSDA, pca_plot
@@ -14,11 +14,13 @@ from metabolomics_toolkit.qc import (
     num_outliers,
     run_pvca,
 )
+from metabolomics_toolkit.regression import MetaboliteRegression
 
 __all__ = [
     "CV",
     "D_ratio",
     "DifferentialAbundance",
+    "MetaboliteRegression",
     "OPLSDA",
     "TIC",
     "calc_kurtosis",

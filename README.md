@@ -2,8 +2,8 @@
 
 Utilities for untargeted metabolomics data: QC-based feature filtering
 (Broadhurst et al. criteria), descriptive QC statistics, batch-effect assessment
-(PVCA), normalization, multivariate analysis (PCA, OPLS-DA), and differential
-abundance testing.
+(PVCA), normalization, multivariate analysis (PCA, OPLS-DA), differential
+abundance testing, and per-metabolite linear and logistic regression.
 
 ---
 
@@ -17,10 +17,12 @@ metabolomics-toolkit/
 │       ├── qc.py                        # CV, D_ratio, detection_rate, generate_stats, run_pvca (R pvca)
 │       ├── normalization.py             # TIC
 │       ├── multivariate.py              # pca_plot, OPLSDA (R ropls)
-│       └── differential_abundance.py    # DifferentialAbundance class
+│       ├── differential_abundance.py    # DifferentialAbundance class
+│       └── regression.py                # MetaboliteRegression class
 ├── tests/
 │   ├── test_imports.py
-│   └── test_qc_and_pvca.py
+│   ├── test_qc_and_pvca.py
+│   └── test_regression.py
 ├── pyproject.toml                       # Package metadata + pixi workspace
 └── pixi.lock                            # Pinned, reproducible environment
 ```
@@ -73,6 +75,44 @@ from metabolomics_toolkit import CV, D_ratio, generate_stats, pca_plot, OPLSDA, 
 from metabolomics_toolkit import qc
 from metabolomics_toolkit.qc import run_pvca
 ```
+
+### Regression
+
+One model per metabolite. `data` is samples x features; `metadata` is indexed by sample.
+
+```python
+from metabolomics_toolkit import MetaboliteRegression
+
+reg = MetaboliteRegression(data, metadata)
+
+# metabolite ~ age + sex + batch
+res = reg.fit_linear('age', covariates=['sex', 'C(batch)'])
+
+# bmi ~ metabolite + sex
+res = reg.fit_linear('bmi', covariates=['sex'], metabolite_as='predictor')
+
+# Case/Control ~ metabolite + age
+res = reg.fit_logistic(('sample_type', 'Case', 'Control'), covariates=['age'])
+
+reg.volcano_plot(res)
+reg.forest_plot(res, top_n=20)
+
+# one metabolite, using the most recent fit
+print(reg.feature_summary('feat_12').summary())
+reg.plot_feature('feat_12')
+```
+
+Reading the estimates (metabolites are log2-transformed by default):
+
+| Model | `estimate` | With `standardize=True` |
+|---|---|---|
+| `fit_linear('age')` | change in log2 metabolite per year | change in SDs of log2 metabolite per year |
+| `fit_linear('bmi', metabolite_as='predictor')` | change in BMI per doubling | change in BMI per SD of log2 metabolite |
+| `fit_logistic(...)` | log odds per doubling (`odds_ratio` = exp) | log odds per SD of log2 metabolite |
+
+- Missing values are dropped per metabolite; `n` is the number of samples used.
+- Check `status`: anything but `ok` was not fitted, and the reason is given.
+- Samples are assumed independent, so use one sample per subject.
 
 ### Upgrading from 0.1.0
 

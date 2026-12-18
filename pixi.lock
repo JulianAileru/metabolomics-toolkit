@@ -8305,6 +8305,7 @@ packages:
   - seaborn>=0.13
   - plotly>=5.20
   - patsy>=0.5.6
+  - statsmodels>=0.14
   - inmoose>=0.7
   - rpy2>=3.5 ; extra == 'r'
   requires_python: '>=3.12'
