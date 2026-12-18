@@ -14,6 +14,8 @@ LAYOUT = {
     "multivariate": ["pca_plot", "OPLSDA"],
     "differential_abundance": ["DifferentialAbundance"],
     "regression": ["MetaboliteRegression"],
+    "annotations": ["ONTOLOGY_LEVELS", "get_best_match", "tidy_annotations"],
+    "study": ["UntargetedStudy"],
 }
 
 

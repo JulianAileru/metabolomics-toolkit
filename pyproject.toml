@@ -22,10 +22,16 @@ dependencies = [
 # With pip you must provide R + those Bioconductor packages yourself;
 # the pixi environment below installs them automatically.
 r = ["rpy2>=3.5"]
+# UntargetedStudy's MS/MS features (MSP spectra) use the MspFile parser from
+# spectral-annotation, pinned to a commit.
+msp = ["spectral-annotation @ git+https://github.com/JulianAileru/spectral-annotation@b399f11023acd41bad299635d00e72c898e9d24a"]
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true   # for the git-pinned `msp` extra
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/metabolomics_toolkit"]
@@ -56,6 +62,7 @@ bioconductor-biobase = "*"
 [tool.pixi.pypi-dependencies]
 metabolomics-toolkit = { path = ".", editable = true }
 inmoose = "*"
+spectral-annotation = { git = "https://github.com/JulianAileru/spectral-annotation.git", rev = "b399f11023acd41bad299635d00e72c898e9d24a" }
 
 [tool.pixi.feature.dev.dependencies]
 pytest = "*"

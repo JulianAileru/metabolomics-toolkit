@@ -4,6 +4,8 @@ Utilities for untargeted metabolomics data: QC-based feature filtering
 (Broadhurst et al. criteria), descriptive QC statistics, batch-effect assessment
 (PVCA), normalization, multivariate analysis (PCA, OPLS-DA), differential
 abundance testing, and per-metabolite linear and logistic regression.
+`UntargetedStudy` brings these together with ADAP-KDB annotations and MS/MS
+spectra, keeping every table aligned as you filter.
 
 ---
 
@@ -18,11 +20,14 @@ metabolomics-toolkit/
 │       ├── normalization.py             # TIC
 │       ├── multivariate.py              # pca_plot, OPLSDA (R ropls)
 │       ├── differential_abundance.py    # DifferentialAbundance class
-│       └── regression.py                # MetaboliteRegression class
+│       ├── regression.py                # MetaboliteRegression class
+│       ├── annotations.py               # get_best_match, tidy_annotations (ADAP-KDB)
+│       └── study.py                     # UntargetedStudy
 ├── tests/
 │   ├── test_imports.py
 │   ├── test_qc_and_pvca.py
-│   └── test_regression.py
+│   ├── test_regression.py
+│   └── test_study.py
 ├── pyproject.toml                       # Package metadata + pixi workspace
 └── pixi.lock                            # Pinned, reproducible environment
 ```
@@ -68,11 +73,72 @@ default; copy the `setup-r` task from this repo's `pyproject.toml`.
 ```bash
 pip install -e .        # core
 pip install -e ".[r]"   # + rpy2 (you must provide R with ropls, pvca, Biobase)
+pip install -e ".[msp]" # + spectral-annotation, for MS/MS spectra in UntargetedStudy
 ```
 
 ---
 
 ## Usage
+
+### UntargetedStudy
+
+```python
+from metabolomics_toolkit import UntargetedStudy
+
+study = UntargetedStudy(
+    data,                     # samples x features (numeric)
+    metadata,                 # indexed by sample; QC samples may be missing
+    annotations,              # ADAP-KDB export: all candidates, or one best match per feature
+    msp='spectra.msp',        # optional MS/MS spectra
+    mzml_dir='raw/mzML',      # optional; stored for later use
+)
+print(study)                  # samples, features, annotation levels, spectra
+
+clean = study.filter_cv(30).filter_detection_rate(80).tic()
+named = clean.filter_annotation(min_level='PD_A').filter_msms()
+named.history                 # each step with sample and feature counts
+
+res = clean.fit_logistic(('sample_type', 'Case', 'Control'), covariates=['age'])
+clean.volcano_plot(res)       # compound names for features at PD_A or better
+clean.forest_plot(res)
+clean.plot_msms('0.64_175.0956n')
+named.write_msp('named_features.msp')
+```
+
+- Filters return a new study; the original is unchanged. Annotations, spectra
+  and metadata follow every filter.
+- `study.features` has one row per feature: compound, ontology level, adduct,
+  ID columns, `n_tied_compounds` and `n_msms`. `fit_*` results come with these
+  columns; `study.annotate(table)` adds them to any table indexed by feature.
+- Also: `qc_stats`, `pvca`, `pca_plot`, `oplsda`, `fit_differential`,
+  `fit_linear`, `feature_summary`, `plot_feature`.
+- **Filtering and FDR:** filtering features before a test corrects over fewer
+  features; filtering the results afterwards keeps the correction over
+  everything tested. Choose deliberately.
+
+**Annotations.** With every candidate match, `get_best_match` picks one per
+feature by ontology level, then MS/MS score, |RT error|, |ppm error|, and
+library (HMDB experimental MS/MS preferred). `n_tied_compounds > 1` means
+several compounds tie on all of these, so the name shown is one of them.
+Names lose their library ID (`9750 (L-Citrulline)` -> `L-Citrulline`).
+
+| Level | Evidence (ADAP-KDB) |
+|---|---|
+| `OL_1` | in-house library: MS/MS + neutral mass + RT |
+| `OL_2a` | in-house library: neutral mass + RT |
+| `OL_2b` | in-house library: MS/MS + RT |
+| `PD_A` | public database: MS/MS + neutral mass |
+| `PD_B` | public database: predicted MS/MS + neutral mass |
+| `PD_C` | public database: isotope pattern + neutral mass |
+| `PD_D` | public database: neutral mass only (putative) |
+| `NM` | no match |
+
+**MS/MS spectra.** The MSP file is read with `spectral-annotation`'s `MspFile`.
+Spectra are matched to features by the field holding the feature ID, usually
+`Name` or `Comment`; by default the field matching the most features is used
+(`msp_id_field` overrides it). All spectra of a feature are kept.
+
+### Functions
 
 ```python
 from metabolomics_toolkit import CV, D_ratio, generate_stats, pca_plot, OPLSDA, DifferentialAbundance

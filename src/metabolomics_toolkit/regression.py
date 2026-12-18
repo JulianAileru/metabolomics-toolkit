@@ -13,7 +13,7 @@ from scipy.optimize import linprog
 from sklearn.metrics import roc_auc_score, roc_curve
 from statsmodels.tools.sm_exceptions import PerfectSeparationError
 
-from .differential_abundance import DifferentialAbundance
+from .differential_abundance import DifferentialAbundance, display_names
 
 _POSITIVE, _NEGATIVE, _NEUTRAL = '#d62728', '#1f77b4', '#7f7f7f'  # as in DifferentialAbundance.volcano_plot
 
@@ -341,7 +341,7 @@ class MetaboliteRegression:
 
     @staticmethod
     def volcano_plot(results, effect_thresh=0.0, p_thresh=0.05, use_adjusted=True, top_n=10,
-                     title=None, output_file=None):
+                     title=None, output_file=None, labels=None):
         """
         -log10(p) against the estimate (log odds ratio for logistic results).
 
@@ -349,6 +349,8 @@ class MetaboliteRegression:
         p_thresh, use_adjusted : significance cutoff, on p_adj or raw p_value.
             The dashed line marks the largest raw p-value meeting the cutoff.
         top_n : number of top hits to label.
+        labels : dict or Series, optional
+            Feature -> display name (e.g. compound names); IDs otherwise.
 
         Returns the matplotlib Figure.
         """
@@ -380,15 +382,16 @@ class MetaboliteRegression:
         ax.set_title(title or results.attrs.get('formula', 'Regression'))
         ax.legend(fontsize=8, title=f"{'FDR' if use_adjusted else 'p'} < {p_thresh:g}", title_fontsize=8)
         fig.tight_layout()
-        _label_points(ax, df['estimate'], neg_log_p, df['p_value'].nsmallest(top_n).index)
+        _label_points(ax, df['estimate'], neg_log_p, df['p_value'].nsmallest(top_n).index, labels)
         return _finish(fig, output_file)
 
     @staticmethod
-    def forest_plot(results, top_n=20, title=None, output_file=None):
+    def forest_plot(results, top_n=20, title=None, output_file=None, labels=None):
         """
         Estimates with confidence intervals for the top_n features by p-value,
         most significant at the top. Logistic results are shown as odds ratios
-        on a log axis. Returns the matplotlib Figure.
+        on a log axis. `labels` maps feature -> display name, as in
+        `volcano_plot`. Returns the matplotlib Figure.
         """
         df = results.dropna(subset=['p_value']).nsmallest(top_n, 'p_value').iloc[::-1]
         if df.empty:
@@ -402,7 +405,7 @@ class MetaboliteRegression:
         ax.hlines(pos, low, high, color=_NEUTRAL, lw=2)
         ax.scatter(mid, pos, color=_NEGATIVE, s=35, zorder=3)
         ax.axvline(1 if logistic else 0, ls='--', c='grey', lw=1)
-        ax.set_yticks(pos, [str(f) for f in df.index])
+        ax.set_yticks(pos, display_names(df.index, labels))
         effect = results.attrs.get('effect', '')
         interval = f"{100 * results.attrs['conf_level']:g}% CI" if 'conf_level' in results.attrs else 'CI'
         if logistic:
@@ -522,12 +525,12 @@ class MetaboliteRegression:
                     title=f"ROC, full model (in-sample AUC={roc_auc_score(y, predicted):.2f})")
 
 
-def _label_points(ax, x, y, names):
+def _label_points(ax, x, y, features, labels=None):
     """Label points, moving a label down while it overlaps an earlier one."""
     renderer = ax.figure.canvas.get_renderer()
     placed = []
-    for name in names:
-        text = ax.annotate(str(name), (x[name], y[name]), xytext=(5, 2), textcoords='offset points', fontsize=7)
+    for feature, name in zip(features, display_names(features, labels)):
+        text = ax.annotate(name, (x[feature], y[feature]), xytext=(5, 2), textcoords='offset points', fontsize=7)
         for step in range(1, 15):
             box = text.get_window_extent(renderer)
             if not any(box.overlaps(other) for other in placed):
